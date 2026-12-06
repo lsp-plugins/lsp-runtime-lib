@@ -73,13 +73,13 @@ namespace lsp
                 if (str == NULL)
                     return STATUS_NO_MEM;
 
-            #ifdef _GNU_SOURCE
+            #ifdef __GLIBC__
                 void * const handle    = (new_namespace) ?
                     ::dlmopen(LM_ID_NEWLM, str, RTLD_NOW) :
                     ::dlopen(str, RTLD_NOW);
             #else
                 void * const handle    = ::dlopen(str, RTLD_NOW);
-            #endif /* _GNU_SOURCE */
+            #endif /* __GLIBC__ */
                 if (handle == NULL)
                 {
                     lsp_warn("Error loading module %s: %s", path->get_native(), ::dlerror());
