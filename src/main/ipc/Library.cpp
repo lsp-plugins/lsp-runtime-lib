@@ -1,6 +1,6 @@
 /*
- * Copyright (C) 2020 Linux Studio Plugins Project <https://lsp-plug.in/>
- *           (C) 2020 Vladimir Sadovnikov <sadko4u@gmail.com>
+ * Copyright (C) 2026 Linux Studio Plugins Project <https://lsp-plug.in/>
+ *           (C) 2026 Vladimir Sadovnikov <sadko4u@gmail.com>
  *
  * This file is part of lsp-runtime-lib
  * Created on: 24 апр. 2019 г.
@@ -73,13 +73,13 @@ namespace lsp
                 if (str == NULL)
                     return STATUS_NO_MEM;
 
-            #ifdef _GNU_SOURCE
+            #if defined(__GLIBC__) && defined(_GNU_SOURCE)
                 void * const handle    = (new_namespace) ?
                     ::dlmopen(LM_ID_NEWLM, str, RTLD_NOW) :
                     ::dlopen(str, RTLD_NOW);
             #else
                 void * const handle    = ::dlopen(str, RTLD_NOW);
-            #endif /* _GNU_SOURCE */
+            #endif /* defined(__GLIBC__) && defined(_GNU_SOURCE) */
                 if (handle == NULL)
                 {
                     lsp_warn("Error loading module %s: %s", path->get_native(), ::dlerror());
