@@ -3,6 +3,7 @@
 *******************************************************************************
 
 === 1.0.38 ===
+* Fixed compilation for musl (contributed by Johannes Nixdorf).
 * Updated build scripts.
 
 === 1.0.37 ===
