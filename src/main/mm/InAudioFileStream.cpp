@@ -429,7 +429,10 @@ namespace lsp
                 }
             }
 
-            // Initialize audio converter if needed to match the selected sample format
+            // Initialize audio converter if needed to match the selected sample format.
+            // Note: for compressed formats (FLAC, ALAC) bit 1 of mFormatFlags reports the
+            // source bit depth, not endianness. The converted data is always native-endian,
+            // so the flags read above must not be applied to the converter output.
             if (need_convert)
             {
                 AudioStreamBasicDescription cvt;
@@ -445,7 +448,7 @@ namespace lsp
                     cvt.mBytesPerFrame    = sizeof(f32_t) * info.mChannelsPerFrame;
                     cvt.mChannelsPerFrame = info.mChannelsPerFrame;
                     cvt.mBitsPerChannel   = sizeof(f32_t) * 8;
-                    format                = mm::SFMT_F32 | be_flag;
+                    format                = mm::SFMT_F32_CPU;
                 }
                 else
                 {
@@ -454,7 +457,7 @@ namespace lsp
                     cvt.mBytesPerFrame    = sizeof(f64_t) * info.mChannelsPerFrame;
                     cvt.mChannelsPerFrame = info.mChannelsPerFrame;
                     cvt.mBitsPerChannel   = sizeof(f64_t) * 8;
-                    format                = mm::SFMT_F64 | be_flag;
+                    format                = mm::SFMT_F64_CPU;
                 }
 
                 os_res = ExtAudioFileSetProperty(
