@@ -3,6 +3,7 @@
 *******************************************************************************
 
 === 1.0.38 ===
+* Fixed reading of compressed audio formats on MacOS (contributed by Matteo Nunziati). 
 * Fixed compilation for musl (contributed by Johannes Nixdorf).
 * Updated build scripts.
 
