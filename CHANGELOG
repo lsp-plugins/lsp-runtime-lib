@@ -2,6 +2,12 @@
 * RECENT CHANGES
 *******************************************************************************
 
+=== 1.0.38 ===
+* Fixed reading of compressed audio formats on MacOS (contributed by Matteo Nunziati). 
+* Fixed compilation for musl (contributed by Johannes Nixdorf).
+* Updated build scripts.
+* Updated module versions in dependencies.
+
 === 1.0.37 ===
 * Implemented immediate wake-up of a thread sleeping in ipc::Thread::sleep()
   on ipc::Thread::cancel(); the sleep is no longer split into 100 ms intervals -
