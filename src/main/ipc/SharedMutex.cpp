@@ -659,13 +659,28 @@ namespace lsp
                 return STATUS_BAD_STATE;
 
         #ifdef PLATFORM_WINDOWS
+            // Reset the owner before the mutex is released: after that, another thread can lock
+            // the mutex and become the owner
+            atomic_store(&nOwner, INVALID_THREAD_ID);
             if (!ReleaseMutex(hLock))
+            {
+                atomic_store(&nOwner, tid);
                 return STATUS_UNKNOWN_ERR;
+            }
+
+            return STATUS_OK;
         #elif defined(LSP_ROBUST_MUTEX_SUPPORTED)
-            int error   = pthread_mutex_unlock(&hLock->mutex);
+            // Reset the owner before the mutex is released: after that, another thread can lock
+            // the mutex and become the owner
+            atomic_store(&nOwner, INVALID_THREAD_ID);
+            const int error = pthread_mutex_unlock(&hLock->mutex);
+            if (error == 0)
+                return STATUS_OK;
+
+            // The mutex is still locked, restore the owner
+            atomic_store(&nOwner, tid);
             switch (error)
             {
-                case 0: break;
                 case EDEADLK: return STATUS_BAD_STATE;
                 case EBUSY: return STATUS_RETRY;
                 case EPERM: return STATUS_PERMISSION_DENIED;
@@ -675,10 +690,11 @@ namespace lsp
             status_t res    = lock_descriptor(hFD, LOCK_UN);
             if (res != STATUS_OK)
                 return res;
-        #endif /* PLATFORM_WINDOWS, LSP_ROBUST_MUTEX_SUPPORTED */
 
+            // The owner is the lock between threads of the same process here, so it is released last
             atomic_store(&nOwner, INVALID_THREAD_ID);
             return STATUS_OK;
+        #endif /* PLATFORM_WINDOWS, LSP_ROBUST_MUTEX_SUPPORTED */
         }
 
     } /* namespace ipc */

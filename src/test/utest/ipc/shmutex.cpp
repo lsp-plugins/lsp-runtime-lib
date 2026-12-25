@@ -125,6 +125,43 @@ UTEST_BEGIN("runtime.ipc", shmutex)
         return STATUS_OK;
     }
 
+    typedef struct shared_context_t
+    {
+        ipc::SharedMutex mutex;
+        uatomic_t counter;      // Number of threads inside of the critical section
+        uatomic_t errors;       // Number of errors
+    } shared_context_t;
+
+    static status_t shared_thread_func(void *arg)
+    {
+        shared_context_t * const ctx = static_cast<shared_context_t *>(arg);
+
+        // Stop on first error of any thread, do not wait forever for the mutex that is never unlocked
+        for (size_t i=0; (i < 2000) && (atomic_load(&ctx->errors) == 0); ++i)
+        {
+            status_t res = ctx->mutex.lock(5000);
+            if (res != STATUS_OK)
+            {
+                atomic_add(&ctx->errors, 1);
+                return res;
+            }
+
+            if (atomic_add(&ctx->counter, 1) != 0)
+                atomic_add(&ctx->errors, 1);
+            atomic_add(&ctx->counter, -1);
+
+            // The thread that has locked the mutex should always be able to unlock it
+            res = ctx->mutex.unlock();
+            if (res != STATUS_OK)
+            {
+                atomic_add(&ctx->errors, 1);
+                return res;
+            }
+        }
+
+        return STATUS_OK;
+    }
+
     static void wait_latch(uatomic_t & latch, uatomic_t value)
     {
         while (atomic_load(&latch) != value)
@@ -207,10 +244,40 @@ UTEST_BEGIN("runtime.ipc", shmutex)
         UTEST_ASSERT(ctx.errors == 0);
     }
 
+    void test_shared_object()
+    {
+        shared_context_t ctx;
+        atomic_store(&ctx.counter, uatomic_t(0));
+        atomic_store(&ctx.errors, uatomic_t(0));
+
+        printf("Testing locks of the same mutex object by multiple threads\n");
+
+        UTEST_ASSERT(ctx.mutex.open("test-lsp-shared.lock") == STATUS_OK);
+
+        ipc::Thread t1(shared_thread_func, &ctx);
+        ipc::Thread t2(shared_thread_func, &ctx);
+        ipc::Thread t3(shared_thread_func, &ctx);
+
+        UTEST_ASSERT(t1.start() == STATUS_OK);
+        UTEST_ASSERT(t2.start() == STATUS_OK);
+        UTEST_ASSERT(t3.start() == STATUS_OK);
+
+        UTEST_ASSERT(t1.join() == STATUS_OK);
+        UTEST_ASSERT(t2.join() == STATUS_OK);
+        UTEST_ASSERT(t3.join() == STATUS_OK);
+
+        printf("Results: t1=%d, t2=%d, t3=%d, errors=%d\n",
+            int(t1.get_result()), int(t2.get_result()), int(t3.get_result()), int(atomic_load(&ctx.errors)));
+
+        UTEST_ASSERT(atomic_load(&ctx.errors) == 0);
+        UTEST_ASSERT(ctx.mutex.close() == STATUS_OK);
+    }
+
     UTEST_MAIN
     {
         test_simple();
         test_multithreaded();
+        test_shared_object();
     }
 UTEST_END;
 

@@ -3,6 +3,9 @@
 *******************************************************************************
 
 === 1.0.39 ===
+* Fixed race condition in ipc::SharedMutex::unlock() that could leave the mutex
+  locked forever when multiple threads use the same ipc::SharedMutex object -
+  contributed by Markus Ressel.
 
 
 === 1.0.38 ===
